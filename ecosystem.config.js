@@ -8,8 +8,7 @@ module.exports = {
     },
     {
       name: "server",
-      script: "npm",
-      args: "run local-api",
+      script: "server/api-server.js",
       // Другие опции PM2
     }
   ],

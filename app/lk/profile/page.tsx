@@ -40,7 +40,7 @@ export default function Project(): React.ReactNode {
         };
 
     return (
-        <>{user&&<Paper elevation={3} sx={{padding:2, width: '250px', margin: 8}}>
+        <>{user&&<Paper className="glass-card-actions" elevation={3} sx={{padding:2, width: '250px', margin: 8}}>
             <Typography variant="h5">{user.name} {user.lastname}</Typography>
             <Typography>Логин: {user.login}</Typography>
             <Typography>ID: {user.Id}</Typography>

@@ -4,7 +4,7 @@ import { useAppSelector, useAppDispatch } from '@/src/store/hooks';
 import { setUser, userExit } from '@/src/store/userDataStore';
 import { useEffect, useCallback, useState } from 'react';
 import axios from 'axios';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { User } from '../types/frontGlobalTypes';
 
 export interface AuthState {
@@ -18,15 +18,10 @@ export const useAuth = (): AuthState => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.user);
   const router = useRouter();
+  const pathname = usePathname();
   const [loading, setLoading] = useState(true);
 
   const loadUser = useCallback(async () => {
-    // Если пользователь уже загружен (не -1), ничего не делаем
-    if (user && user.Id !== -1) {
-      setLoading(false);
-      return;
-    }
-
     try {
       const res = await axios.get('/api/auth', { withCredentials: true });
       if (res.status === 200 && res.data?.authenticated) {
@@ -42,10 +37,15 @@ export const useAuth = (): AuthState => {
     } finally {
       setLoading(false);
     }
-  }, [user, dispatch, router]);
+  }, [dispatch, router]);
 
   useEffect(() => {
     loadUser();
+  }, [loadUser, pathname]);
+
+  useEffect(() => {
+    window.addEventListener('focus', loadUser);
+    return () => window.removeEventListener('focus', loadUser);
   }, [loadUser]);
 
   const logout = useCallback(async () => {
@@ -61,21 +61,8 @@ export const useAuth = (): AuthState => {
 
 const refresh = useCallback(async () => {
   setLoading(true);
-  try {
-    const res = await axios.get('/api/auth', { withCredentials: true });
-    if (res.data.authenticated) {
-      dispatch(setUser(res.data.user));
-    } else {
-      dispatch(userExit());
-      router.push('/lk');
-    }
-  } catch (err) {
-    dispatch(userExit());
-    router.push('/lk');
-  } finally {
-    setLoading(false);
-  }
-}, [dispatch, router]);
+  await loadUser();
+}, [loadUser]);
 
   return { user, loading, logout, refresh };
 };

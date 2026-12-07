@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import PageRobot from './PageRobot';
 import P1 from '../pageCards/P1';
 import P2 from '../pageCards/P2';
 import P3 from '../pageCards/P3';
@@ -12,15 +13,14 @@ import P8 from '../pageCards/P8';
 import P9 from '../pageCards/P9';
 
 const components = [P1, P2, P3, P4, P5, P6, P7, P8, P9];
+const coursesIndex = components.indexOf(P4);
 
 export default function ScrollSections() {
-    const [opacities, setOpacities] = useState<number[]>(
-        (() => {
-            const arr = new Array(components.length).fill(0);
-            arr[0] = 1;
-            return arr;
-        })()
-    );
+    const [{ opacities, activeIndex, showRobot }, setSections] = useState({
+        opacities: components.map((_, index) => Number(index === 0)),
+        activeIndex: 0,
+        showRobot: false,
+    });
 
     useEffect(() => {
         let raf = 0;
@@ -64,7 +64,14 @@ export default function ScrollSections() {
                         return 0;
                     });
 
-                    setOpacities(finalOpacities);
+                    const nextIndex = finalOpacities.reduce((active, opacity, index) => (
+                        opacity > 0 && opacity >= finalOpacities[active] ? index : active
+                    ), 0);
+                    setSections((previous) => ({
+                        opacities: finalOpacities,
+                        activeIndex: nextIndex,
+                        showRobot: previous.showRobot || nextIndex === coursesIndex,
+                    }));
                 });
         }
 
@@ -91,10 +98,11 @@ export default function ScrollSections() {
                     display: 'block',
                 }}
             >
-                <div style={{ position: 'relative', height: '100%', width: '100%' }}>
+                <div data-active-section={activeIndex} style={{ position: 'relative', height: '100%', width: '100%' }}>
                     {components.map((P, i) => (
                         <div
                             key={i}
+                            data-home-section={i}
                             style={{
                                 position: 'absolute',
                                 inset: 0,
@@ -110,6 +118,7 @@ export default function ScrollSections() {
                             <P show={opacities[i] === 1} />
                         </div>
                     ))}
+                    {showRobot && <PageRobot />}
                 </div>
             </div>
 

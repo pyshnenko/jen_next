@@ -172,7 +172,7 @@ useEffect(() => {
       
 
       {/* Форма загрузки ZIP */}
-      <Paper elevation={3} component="form" onSubmit={upload} sx={{ margin: 3, padding: 2,mt: 8, display: "flex", flexDirection: "column", gap: 2, maxWidth: 520 }}>
+      <Paper className="glass-card-actions" elevation={3} component="form" onSubmit={upload} sx={{ margin: 3, padding: 2,mt: 8, display: "flex", flexDirection: "column", gap: 2, maxWidth: 520 }}>
         <Typography variant="h6">Загрузить проект</Typography>
         <TextField
           value={projectName}
@@ -212,7 +212,7 @@ useEffect(() => {
       </Paper>
 
       {/* Список проектов */}
-      <Paper elevation={3} sx={{ mt: 4, padding: 2, width: '90%' }}>
+      <Paper className="glass-card-actions" elevation={3} sx={{ mt: 4, padding: 2, width: '90%' }}>
         <Typography variant="h6">Ваши проекты</Typography>
         {loadingProjects ? (
           <Typography>Загружаем проекты...</Typography>
@@ -260,7 +260,7 @@ useEffect(() => {
         )}
       </Paper>
 
-      {projects.length > 0 && <Paper elevation={3} sx={{ mt: 4, padding: 2, width: '90%' }}>
+      {projects.length > 0 && <Paper className="glass-card-actions" elevation={3} sx={{ mt: 4, padding: 2, width: '90%' }}>
         <Typography variant="h6">Проекты других пользователей</Typography>        
           <List>
             {projects.map((proj) => (

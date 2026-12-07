@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Ubuntu } from "next/font/google";
 import { Providers } from "./provider";
 import '@/public/jen/style.css';
 import '@/public/jen/mobStyle.css';
+import './buttons.css';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

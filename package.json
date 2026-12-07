@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "local-api": "node server/api-server.js",
+    "local-api": "node server/api-server.js --sqlite",
     "dev": "next dev -p 5500 --webpack",
     "build": "next build --webpack",
     "start": "next start -p 5500",
@@ -32,6 +32,7 @@
     "react-spring": "^10.0.3",
     "sequelize": "^6.37.7",
     "socks-proxy-agent": "^10.1.0",
+    "sqlite3": "^5.1.7",
     "telegraf": "^4.16.3",
     "unzipper": "^0.12.3"
   },

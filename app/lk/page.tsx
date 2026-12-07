@@ -104,7 +104,7 @@ export default function LK(): React.ReactElement {
       padding: 4,
       boxSizing: 'border-box',
     }}>
-      <Paper elevation={6} sx={{ width: 360, padding: 2 }}>
+      <Paper className="glass-card-actions" elevation={6} sx={{ width: 360, padding: 2 }}>
         <Tabs
           value={value}
           onChange={handleChange}

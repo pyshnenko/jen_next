@@ -1,3 +1,4 @@
+import PageRobot from '@/src/components/PageRobot';
 import React from "react";
 import { Box, Typography } from "@mui/material";
 import NavBar from "@/src/NavBar";
@@ -38,6 +39,7 @@ export default function Minecraft(): React.ReactNode {
             <P7 noCard={true} show={true} />
             <P7 show={false} autoOpenDelay={30000} closeButton={true} />
             <LinkButton />
+            <PageRobot course />
         </Box>
     )
 }

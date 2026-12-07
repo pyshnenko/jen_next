@@ -2,19 +2,19 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Запустите локальный API и Next.js в двух терминалах:
+
+```bash
+npm run local-api
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Локальный API использует SQLite без доступа к MySQL. При первом запуске он создаёт `.local-api/db.sqlite` и тестового администратора. Для входа в [личный кабинет](http://localhost:5500/lk) используйте `dev-admin` в качестве логина и пароля. Новые пользователи, изменения прав и метаданные проектов сохраняются между запусками. Файлы проектов хранятся в `.local-api/project/`.
+
+Сайт открывается на [порту 5500](http://localhost:5500), API по умолчанию слушает `127.0.0.1:4001`. PM2 в production запускает API с MySQL.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

@@ -7,40 +7,38 @@ const fs = require('fs');
 const { Sequelize, DataTypes } = require('sequelize');
 const multer = require('multer');
 const unzipper = require('unzipper');
+const registerGroups = require('./groups');
 
 const PORT = process.env.LOCAL_API_PORT ? Number(process.env.LOCAL_API_PORT) : 4001;
+const useSqlite = process.argv.includes('--sqlite');
+const localDataDir = path.resolve(process.env.LOCAL_API_DATA_DIR || path.join(__dirname, '..', '.local-api'));
+const PUBLIC_BASE = useSqlite ? localDataDir : '/var/www/html';
+const UPLOAD_DIR = 'project';
 
-// ✅ ОСТАВЛЯЕМ /var/www/html, но строго контролируем
-const PUBLIC_BASE = '/var/www/html'; // Публичная директория
-const UPLOAD_DIR = 'project'; // Поддиректория: /var/www/html/project
+function createSequelize() {
+  if (useSqlite) {
+    return new Sequelize({
+      dialect: 'sqlite',
+      storage: path.join(localDataDir, 'db.sqlite'),
+      logging: false,
+    });
+  }
 
-// --- Проверка существования ---
-if (!fs.existsSync(path.join(PUBLIC_BASE, UPLOAD_DIR))) {
-  fs.mkdirSync(path.join(PUBLIC_BASE, UPLOAD_DIR), { recursive: true });
+  const { SQLDB, SQLUSER, SQLPASS, SQLHOST, SQLPORT } = process.env;
+  if (!SQLDB || !SQLUSER) {
+    throw new Error('Database name or user not provided. Set SQLDB/SQLUSER in .env');
+  }
+
+  return new Sequelize(SQLDB, SQLUSER, SQLPASS, {
+    host: SQLHOST || 'localhost',
+    port: SQLPORT || 3306,
+    dialect: 'mysql',
+    dialectModule: require('mysql2'),
+    logging: false,
+  });
 }
 
-// --- Подключение к БД ---
-const mysql2 = require('mysql2');
-
-const DB_NAME = process.env.SQLDB;
-const DB_USER = process.env.SQLUSER;
-const DB_PASS = process.env.SQLPASS;
-const DB_HOST = process.env.SQLHOST || 'localhost';
-const DB_PORT = process.env.SQLPORT || 3306;
-
-if (!DB_NAME || !DB_USER) {
-  console.error('❌ Database name or user not provided. Set SQLDB/SQLUSER in .env');
-  process.exit(1);
-}
-
-const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASS, {
-  host: DB_HOST,
-  port: DB_PORT,
-  dialect: 'mysql',
-  dialectModule: mysql2,
-  logging: false,
-  define: { freezeTableName: true },
-});
+const sequelize = createSequelize();
 
 // --- Модели ---
 const Project = sequelize.define('Project', {
@@ -53,11 +51,12 @@ const Project = sequelize.define('Project', {
   tableName: 'projects',
   timestamps: true,
   freezeTableName: true,
+  indexes: useSqlite ? [{ unique: true, fields: ['user_login', 'project_name'] }] : [],
 });
 
 const User = sequelize.define('User', {
   Id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
-  login: { type: DataTypes.STRING(100), allowNull: false },
+  login: { type: DataTypes.STRING(100), allowNull: false, unique: useSqlite },
   hash: { type: DataTypes.STRING(250), allowNull: false },
   name: { type: DataTypes.STRING(100), allowNull: true },
   lastname: { type: DataTypes.STRING(100), allowNull: true },
@@ -72,10 +71,11 @@ const User = sequelize.define('User', {
 
 // --- Санитизация ---
 function sanitize(input) {
-  return String(input)
+  const segment = String(input)
     .replace(/[^a-zA-Z0-9._\-а-яА-ЯёЁ]/g, '_')  // разрешаем кириллицу
     .replace(/_{2,}/g, '_')
     .substring(0, 50);
+  return segment === '.' || segment === '..' ? '_' : segment;
 }
 
 // --- Multer: сохраняем в /var/www/html/project/login/projectName ---
@@ -119,6 +119,10 @@ const upload = multer({
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+const updateUserAccess = registerGroups(app, sequelize, User);
+if (useSqlite) {
+  app.use('/project', express.static(path.join(PUBLIC_BASE, UPLOAD_DIR)));
+}
 
 // --- Маршруты ---
 
@@ -135,7 +139,7 @@ app.put('/access', async (req, res) => {
   const { login, acc } = req.body;
   if (!login || acc === undefined) return res.status(400).json({ error: 'Missing login or acc' });
   try {
-    await User.update({ access: acc }, { where: { login } });
+    await updateUserAccess(login, acc);
     res.status(200).json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'Update failed' });
@@ -224,15 +228,9 @@ const foundIndexPath = findIndexHtml(extractPath);
 const hasIndex = !!foundIndexPath;
 
 // Определяем URL: если index.html в подпапке — URL должен вести туда
-let projectUrl = `/project/${login}/${projectName}/`;
-
-if (hasIndex) {
-  // Получаем относительный путь от extractPath до index.html
-  const relativePath = path.relative(extractPath, foundIndexPath);
-  // Формируем URL: заменяем \ на /, убираем index.html
-  const urlPath = path.dirname(relativePath).split(path.sep).join('/');
-  projectUrl = `/project/${login}/${projectName}/${urlPath}/index.html`;
-}
+const projectUrl = `/project/${login}/${projectName}/` + (hasIndex
+  ? path.relative(extractPath, foundIndexPath).split(path.sep).map(encodeURIComponent).join('/')
+  : '');
 
     await Project.upsert({
       project_access: 1,
@@ -283,17 +281,25 @@ app.delete('/project', async (req, res) => {
 // --- Запуск ---
 async function start() {
   try {
+    fs.mkdirSync(path.join(PUBLIC_BASE, UPLOAD_DIR), { recursive: true });
     await sequelize.authenticate();
-    await sequelize.sync({ alter: true });
-    console.log('✅ MySQL connected');
+    await sequelize.sync({ alter: !useSqlite });
+    if (useSqlite) {
+      const login = 'dev-admin';
+      if (!await User.findOne({ where: { login } })) {
+        const hash = await require('bcryptjs').hash('dev-admin', 10);
+        await User.findOrCreate({ where: { login }, defaults: { hash, name: 'Dev', access: 100 } });
+      }
+    }
+    console.log(useSqlite ? `SQLite: ${sequelize.options.storage}` : 'MySQL connected');
   } catch (err) {
     console.error('❌ DB error:', err);
     process.exit(1);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 API running on http://0.0.0.0:${PORT}`);
-    console.log(`📁 Projects: http://ваш-сайт/project/{login}/{projectName}/`);
+  const host = useSqlite ? '127.0.0.1' : '0.0.0.0';
+  app.listen(PORT, host, () => {
+    console.log(`API running on http://${host}:${PORT}`);
   });
 }
 

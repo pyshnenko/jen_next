@@ -35,7 +35,11 @@ export default function LKNavBar():React.JSX.Element {
   const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
   const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
   const router = useRouter();
-  const {user, loading, logout} = useAuth();
+  const {user, logout} = useAuth();
+  const access = user?.access ?? 0;
+  const navigation = [...(access === 100 ? pagesAdmin : pages)];
+  if (access >= 10) navigation.push({ title: 'Группы', ref: '/lk/groups' });
+  if (access === 5) navigation.push({ title: 'Моя группа', ref: '/lk/my-group' });
 
   const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorElNav(event.currentTarget);
@@ -96,7 +100,7 @@ export default function LKNavBar():React.JSX.Element {
                 onClose={handleCloseNavMenu2}
                 sx={{ display: { xs: 'block', md: 'none' } }}
               >
-                {(user?.access===100 ? pagesAdmin : pages).map((page) => (
+                {navigation.map((page) => (
                   <MenuItem key={page.title} onClick={()=>handleCloseNavMenu(page.ref)}>
                     <Typography sx={{ textAlign: 'center' }}>{page.title}</Typography>
                   </MenuItem>
@@ -141,8 +145,8 @@ export default function LKNavBar():React.JSX.Element {
             >
               Code_Gap
             </Typography>
-            <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex', justifyContent: 'center', gap: 24 } }}>
-              {(user?.access===100 ? pagesAdmin : pages).map((page) => (
+            <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, justifyContent: 'center', gap: { md: 1, lg: 3 } }}>
+              {navigation.map((page) => (
                 <Button
                   key={page.title}
                   onClick={()=>handleCloseNavMenu(page.ref)}

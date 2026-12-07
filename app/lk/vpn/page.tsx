@@ -87,7 +87,7 @@ export default function VpnPage() {
       {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
       {/* Верхняя форма (как на скриншоте) */}
-      <Paper sx={{ p: 3, mb: 4, borderRadius: 2 }} elevation={1}>
+      <Paper className="glass-card-actions" sx={{ p: 3, mb: 4, borderRadius: 2 }} elevation={1}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField 
             label="Логин" 

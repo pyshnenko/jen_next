@@ -9,7 +9,7 @@ export default function Page():React.ReactNode {
 
     return (
         <Box p={{xs: 2, sm:8}} pt={{xs:'68px',sm:'68px'}} >
-                <Paper sx={{
+                <Paper className="glass-card-actions" sx={{
                 display: 'flex',
                 flexDirection: 'column',
                 padding: {xs: 2, sm: 8},

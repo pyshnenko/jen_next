@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { getSessionUser, JWT_SECRET, LOCAL_API } from '@/src/lib/authSession';
 
-const LOCAL_API = process.env.LOCAL_API_URL || "http://localhost:4001";
-const JWT_SECRET = process.env.JWT_SECRET || "dev_jwt_secret";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 function makeCookie(token: string) {
@@ -19,7 +18,7 @@ export async function POST(req: Request) {
     }
 
     // получаем список пользователей с локального API и ищем по логину
-    const res = await fetch(`${LOCAL_API}/users`);
+    const res = await fetch(`${LOCAL_API}/users`, { cache: 'no-store' });
     if (!res.ok) {
       return NextResponse.json({ message: "Users service unavailable" }, { status: 502 });
     }
@@ -53,20 +52,12 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const cookie = req.headers.get("cookie") || "";
-    const match = cookie.match(/(?:^|;\s*)token=([^;]+)/);
-    if (!match) return NextResponse.json({ authenticated: false }, { status: 401 });
+    const user = await getSessionUser(req);
+    if (!user) return NextResponse.json({ authenticated: false }, { status: 401 });
 
-    const token = match[1];
-    let payload: any;
-    try {
-      payload = jwt.verify(token, JWT_SECRET);
-    } catch (e) {
-      return NextResponse.json({ authenticated: false }, { status: 401 });
-    }
-
-    // Return minimal user info (you can enrich by querying LOCAL_API if needed)
-    return NextResponse.json({ authenticated: true, user: payload }, { status: 200 });
+    return NextResponse.json({ authenticated: true, user }, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (err: any) {
     // eslint-disable-next-line no-console
     console.error("Auth GET error:", err);

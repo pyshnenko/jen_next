@@ -44,7 +44,7 @@ export default function Admin(): React.JSX.Element {
         } catch (err) {}
     }
     return (
-        <Paper elevation={3} sx={{
+        <Paper className="glass-card-actions" elevation={3} sx={{
         margin: {xs: 2, sm: 8},
         padding: 2,
       }}>

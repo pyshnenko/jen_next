@@ -1,5 +1,4 @@
 // app/page.tsx
-import Image from "next/image";
 import Script from "next/script";
 import { Box } from "@mui/material";
 import ScrollSections from "@/src/components/ScrollSections";
@@ -11,23 +10,6 @@ export default function Home() {
     <Box>      
       <LinkButton />
       <NavBar />
-      {/* importmap must be before any module that uses it */}
-      <Script
-        id="importmap-three"
-        type="importmap"
-        strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `{
-            "imports": {
-              "three": "/library/threejs/build/three.module.js",
-              "three/addons/": "/library/threejs/examples/jsm/"
-            }
-          }`
-        }}
-      />
-
-      {/* robot module that relies on importmap */}
-      <Script src="./jen/robot.js" type="module" strategy="afterInteractive" />
       <Script src="./jen/ya.js" strategy="afterInteractive" />
 
       {/* existing Yandex script */}

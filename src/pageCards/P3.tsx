@@ -42,7 +42,7 @@ export default function P2({show}:Props):React.ReactNode {
           </div>
         </div>
       </div>
-      <Link href={'/advantages'} style={{width: '100%'}}><button style={{width: '100%'}}>Подробнее</button></Link>
+      <Link href="/advantages" className="glass-button">Подробнее</Link>
     </div>
   </div>
     )

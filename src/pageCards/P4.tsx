@@ -23,9 +23,8 @@ export default function P2({show}:Props):React.ReactNode {
           <h5>Разработка на Unity</h5>
         </div>
       </div>
-      <div id="robot"></div>
+      <div className="course-robot-space" aria-hidden="true" />
     </div>
-    <div></div>
   </div>
     )
 }
